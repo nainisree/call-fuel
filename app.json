@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Call Fuel",
+    "slug": "call-fuel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#f7f7f4"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#f56b36"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
