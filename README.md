@@ -63,6 +63,7 @@ Copy `.env.example` to `.env`, then fill in the required database and JWT secret
 | `API_PROXY_TARGET` | Backend target used by the local Vite development server |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Local PostgreSQL credentials; password is required |
 | `JWT_SECRET` | JWT signing secret (minimum 32 bytes); use a secret manager and a strong unique secret outside development |
+| `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` | Java regex matching only trusted reverse-proxy source addresses; keep the Compose default unless the ingress network differs |
 | `WEB_PORT`, `API_PORT`, `DATABASE_PORT` | Local published ports |
 | `EXPO_PUBLIC_API_URL` | Mobile API base URL; use `http://10.0.2.2:8080/api` for Android emulator, `http://localhost:8080/api` for iOS simulator, or your HTTPS Codespace/API URL on a device |
 | `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` | Optional Android Maps key; restrict it to the app identifier and signing certificate |
@@ -107,7 +108,7 @@ nginx.conf.template   SPA routing, security headers, API reverse proxy
 
 ## Security notes
 
-Authentication and registration are rate-limited in-process (10 login attempts per minute and 5 registrations per hour per remote address). The limiter is bounded and returns HTTP 429 with `Retry-After`; use a trusted edge limiter or shared Redis-backed limiter in a horizontally scaled deployment. Do not trust arbitrary forwarded-IP headers. Compose requires unique database/JWT secrets and defaults to `prod`; the known demo accounts exist only when the explicit demo override is enabled. Passwords use BCrypt, roles are enforced by Spring Security, and administrative provider changes are audited.
+Authentication and registration are rate-limited at 10 login attempts per minute and 5 registrations per hour per client address. Production counters use atomic PostgreSQL upserts, so API replicas share the same limits; demo/test profiles use a bounded in-memory counter. HTTP 429 responses include `Retry-After`, and the API fails closed with HTTP 503 if the production counter store is unavailable. Behind a proxy, configure Tomcat's `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` to match only trusted ingress addresses; never trust arbitrary forwarded-IP headers. Compose requires unique database/JWT secrets and defaults to `prod`; the known demo accounts exist only when the explicit demo override is enabled. Passwords use BCrypt, roles are enforced by Spring Security, and administrative provider changes are audited.
 
 ## Integrations and production deployment
 

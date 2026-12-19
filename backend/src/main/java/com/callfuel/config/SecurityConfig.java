@@ -1,6 +1,7 @@
 package com.callfuel.config;
 
 import com.callfuel.security.JwtAuthenticationFilter;
+import com.callfuel.security.AuthAttemptCounter;
 import com.callfuel.security.AuthRateLimitFilter;
 import com.callfuel.repo.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
@@ -49,7 +50,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    AuthRateLimitFilter authRateLimitFilter() { return new AuthRateLimitFilter(); }
+    AuthRateLimitFilter authRateLimitFilter(AuthAttemptCounter attempts) {
+        return new AuthRateLimitFilter(attempts);
+    }
 
     @Bean
     FilterRegistrationBean<AuthRateLimitFilter> authRateLimitFilterRegistration(AuthRateLimitFilter filter) {
