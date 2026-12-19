@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: call-fuel-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/callfuel}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+server:
+  port: ${PORT:8080}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+  cors:
+    allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8081}"
+  providers:
+    iocl:
+      mode: ${IOCL_MODE:MOCK}
+      base-url: ${IOCL_BASE_URL:}
+      timeout-ms: ${IOCL_TIMEOUT_MS:3000}
+      auth-mode: ${IOCL_AUTH_MODE:NONE}
+    bpcl:
+      mode: ${BPCL_MODE:MOCK}
+      base-url: ${BPCL_BASE_URL:}
+      timeout-ms: ${BPCL_TIMEOUT_MS:3000}
+      auth-mode: ${BPCL_AUTH_MODE:NONE}
+    hpcl:
+      mode: ${HPCL_MODE:MOCK}
+      base-url: ${HPCL_BASE_URL:}
+      timeout-ms: ${HPCL_TIMEOUT_MS:3000}
+      auth-mode: ${HPCL_AUTH_MODE:NONE}
+    nayara:
+      mode: ${NAYARA_MODE:MOCK}
+      base-url: ${NAYARA_BASE_URL:}
+      timeout-ms: ${NAYARA_TIMEOUT_MS:3000}
+      auth-mode: ${NAYARA_AUTH_MODE:NONE}
+    jio-bp:
+      mode: ${JIO_BP_MODE:MOCK}
+      base-url: ${JIO_BP_BASE_URL:}
+      timeout-ms: ${JIO_BP_TIMEOUT_MS:3000}
+      auth-mode: ${JIO_BP_AUTH_MODE:NONE}
+    shell:
+      mode: ${SHELL_MODE:MOCK}
+      base-url: ${SHELL_BASE_URL:}
+      timeout-ms: ${SHELL_TIMEOUT_MS:3000}
+      auth-mode: ${SHELL_AUTH_MODE:NONE}
+    ev:
+      mode: ${EV_MODE:MOCK}
+      base-url: ${EV_BASE_URL:}
+      timeout-ms: ${EV_TIMEOUT_MS:3000}
+      auth-mode: ${EV_AUTH_MODE:NONE}

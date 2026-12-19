@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:callfuel;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: validate
+app:
+  jwt:
+    secret: test-signing-key-not-for-any-real-environment-123456789

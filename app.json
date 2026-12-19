@@ -5,19 +5,38 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "splash": {
-      "backgroundColor": "#f7f7f4"
-    },
     "ios": {
+      "bundleIdentifier": "in.callfuel.app",
       "supportsTablet": true
     },
     "android": {
+      "package": "in.callfuel.app",
       "adaptiveIcon": {
         "backgroundColor": "#f56b36"
       }
     },
     "web": {
       "bundler": "metro"
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Call Fuel uses your location to find nearby fuel and EV stations."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "callfuel-updates"
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Allow Call Fuel to secure your sign-in session."
+        }
+      ]
+    ]
   }
 }
