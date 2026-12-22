@@ -59,7 +59,7 @@ Copy `.env.example` to `.env`, then fill in the required database and JWT secret
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_API_BASE_URL` | Browser API path; leave `/api` when using the proxy |
+| `VITE_API_BASE_URL` | Browser API base URL; use `/api` only when the web host proxies that path to the backend, otherwise set the backend's full URL |
 | `API_PROXY_TARGET` | Backend target used by the local Vite development server |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Local PostgreSQL credentials; password is required |
 | `JWT_SECRET` | JWT signing secret (minimum 32 bytes); use a secret manager and a strong unique secret outside development |

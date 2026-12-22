@@ -25,10 +25,17 @@ export async function apiRequest(apiBase, path, { token, fetchImpl = globalThis.
   }
 
   const contentType = response.headers.get("content-type") || "";
-  const body = contentType.includes("application/json") ? await response.json() : null;
+  const isJson = contentType.includes("application/json");
+  const body = isJson ? await response.json() : null;
   if (!response.ok) {
     const message = body?.message || body?.detail || body?.error;
     throw new ApiError(message || `Request failed (${response.status}).`, response.status);
+  }
+  if (response.status !== 204 && !isJson) {
+    throw new ApiError(
+      "The API returned a non-JSON response. Check the deployed app's API URL and proxy configuration.",
+      response.status,
+    );
   }
   return body;
 }
@@ -51,10 +58,10 @@ export function createApi(apiBase, fetchImpl = globalThis.fetch) {
       });
       return request(`/public/stations${params.size ? `?${params}` : ""}`, { signal });
     },
-    login: (email, password) =>
-      request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
-    register: (details) =>
-      request("/auth/register", { method: "POST", body: JSON.stringify(details) }),
+    login: (email, password, signal) =>
+      request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }), signal }),
+    register: (details, signal) =>
+      request("/auth/register", { method: "POST", body: JSON.stringify(details), signal }),
     me: (token, signal) => request("/auth/me", { token, signal }),
     vehicles: (token, signal) => request("/vehicles", { token, signal }),
     createVehicle: (token, details) =>

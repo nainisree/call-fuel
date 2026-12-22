@@ -43,6 +43,37 @@ describe("shared API client", () => {
     });
   });
 
+  it("passes abort signals through authentication requests", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ token: "token", user: {} }));
+    const api = createApi("/api", fetchImpl);
+    const loginSignal = new AbortController().signal;
+    const registerSignal = new AbortController().signal;
+
+    await api.login("person@example.com", "password", loginSignal);
+    await api.register({ displayName: "Person" }, registerSignal);
+
+    expect(fetchImpl.mock.calls[0][1].signal).toBe(loginSignal);
+    expect(fetchImpl.mock.calls[1][1].signal).toBe(registerSignal);
+  });
+
+  it("reports a successful HTML fallback as an API configuration error", async () => {
+    const json = vi.fn();
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => "text/html" },
+      json,
+    });
+    const api = createApi("/api", fetchImpl);
+
+    await expect(api.login("person@example.com", "password")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 200,
+      message: expect.stringContaining("API URL and proxy configuration"),
+    });
+    expect(json).not.toHaveBeenCalled();
+  });
+
   it("surfaces API errors with the HTTP status", async () => {
     const api = createApi("/api", vi.fn().mockResolvedValue(jsonResponse({ message: "Access denied" }, 403)));
 

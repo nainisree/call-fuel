@@ -145,6 +145,7 @@ function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const authRequest = useRef(null);
   const [notice, setNotice] = useState("");
   const [bookingBusy, setBookingBusy] = useState("");
   const [dashboard, setDashboard] = useState(null);
@@ -272,9 +273,11 @@ function App() {
 
   async function submitAuth(event) {
     event.preventDefault();
-    if (authBusy) return;
+    if (authRequest.current) return;
     const form = new FormData(event.currentTarget);
     const mode = form.get("mode");
+    const controller = new AbortController();
+    authRequest.current = controller;
     setLoginError("");
     setAuthBusy(true);
     try {
@@ -283,8 +286,9 @@ function App() {
           displayName: form.get("displayName"),
           email: form.get("email"),
           password: form.get("password"),
-        })
-        : await api.login(form.get("email"), form.get("password"));
+        }, controller.signal)
+        : await api.login(form.get("email"), form.get("password"), controller.signal);
+      if (controller.signal.aborted || authRequest.current !== controller) return;
       const accessToken = response?.token ?? response?.accessToken;
       const account = response?.user;
       if (!accessToken || !account) throw new Error("The API returned an incomplete sign-in response.");
@@ -293,10 +297,22 @@ function App() {
       setLoginOpen(false);
       setNotice(`Signed in as ${roleLabels[roleOf(account)] ?? roleOf(account)}.`);
     } catch (error) {
-      setLoginError(error.message);
+      if (!controller.signal.aborted && authRequest.current === controller) {
+        setLoginError(error.message);
+      }
     } finally {
-      setAuthBusy(false);
+      if (authRequest.current === controller) {
+        authRequest.current = null;
+        setAuthBusy(false);
+      }
     }
+  }
+
+  function closeAuthModal() {
+    authRequest.current?.abort();
+    authRequest.current = null;
+    setAuthBusy(false);
+    setLoginOpen(false);
   }
 
   function signOut() {
@@ -391,7 +407,7 @@ function App() {
       </footer>
 
       {notice && <div className="toast" role="status"><Check size={16} />{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15} /></button></div>}
-      {loginOpen && <AuthModal onClose={() => setLoginOpen(false)} onSubmit={submitAuth} error={loginError} busy={authBusy} onModeChange={() => setLoginError("")} />}
+      {loginOpen && <AuthModal onClose={closeAuthModal} onSubmit={submitAuth} error={loginError} busy={authBusy} onModeChange={() => setLoginError("")} />}
     </div>
   );
 }
@@ -558,14 +574,14 @@ function AuthModal({ onClose, onSubmit, error, busy, onModeChange }) {
 
   useEffect(() => {
     const closeOnEscape = (event) => {
-      if (event.key === "Escape" && !busy) onClose();
+      if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [busy, onClose]);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (!busy && event.target === event.currentTarget) onClose(); }}>
+    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
         <aside className="auth-story" aria-hidden="true">
           <span className="auth-story-brand"><span className="auth-story-mark"><Fuel size={18} /></span> call<span>fuel</span></span>
@@ -581,7 +597,7 @@ function AuthModal({ onClose, onSubmit, error, busy, onModeChange }) {
           <div className="auth-story-foot"><ShieldCheck size={14} /> A secure account, wherever you go</div>
         </aside>
         <div className="auth-panel">
-          <button className="modal-close" onClick={onClose} aria-label="Close sign in" disabled={busy}><X size={18} /></button>
+          <button className="modal-close" onClick={onClose} aria-label="Close sign in"><X size={18} /></button>
           <div className="auth-panel-top">
             <div className="eyebrow dark"><span className="eyebrow-line" /> CALL FUEL ACCOUNT</div>
             <span className="auth-panel-step">{register ? "01 / 01" : "WELCOME BACK"}</span>
