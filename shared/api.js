@@ -51,10 +51,10 @@ export function createApi(apiBase, fetchImpl = globalThis.fetch) {
       });
       return request(`/public/stations${params.size ? `?${params}` : ""}`, { signal });
     },
-    login: (email, password) =>
-      request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
-    register: (details) =>
-      request("/auth/register", { method: "POST", body: JSON.stringify(details) }),
+    login: (email, password, signal) =>
+      request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }), signal }),
+    register: (details, signal) =>
+      request("/auth/register", { method: "POST", body: JSON.stringify(details), signal }),
     me: (token, signal) => request("/auth/me", { token, signal }),
     vehicles: (token, signal) => request("/vehicles", { token, signal }),
     createVehicle: (token, details) =>

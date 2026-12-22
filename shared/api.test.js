@@ -43,6 +43,19 @@ describe("shared API client", () => {
     });
   });
 
+  it("passes abort signals through authentication requests", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ token: "token", user: {} }));
+    const api = createApi("/api", fetchImpl);
+    const loginSignal = new AbortController().signal;
+    const registerSignal = new AbortController().signal;
+
+    await api.login("person@example.com", "password", loginSignal);
+    await api.register({ displayName: "Person" }, registerSignal);
+
+    expect(fetchImpl.mock.calls[0][1].signal).toBe(loginSignal);
+    expect(fetchImpl.mock.calls[1][1].signal).toBe(registerSignal);
+  });
+
   it("surfaces API errors with the HTTP status", async () => {
     const api = createApi("/api", vi.fn().mockResolvedValue(jsonResponse({ message: "Access denied" }, 403)));
 
