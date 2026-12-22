@@ -11,6 +11,8 @@ import {
   ChevronDown,
   CircleDollarSign,
   Clock3,
+  Eye,
+  EyeOff,
   Fuel,
   LayoutDashboard,
   LocateFixed,
@@ -142,6 +144,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginError, setLoginError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [bookingBusy, setBookingBusy] = useState("");
   const [dashboard, setDashboard] = useState(null);
@@ -269,16 +272,17 @@ function App() {
 
   async function submitAuth(event) {
     event.preventDefault();
+    if (authBusy) return;
     const form = new FormData(event.currentTarget);
     const mode = form.get("mode");
     setLoginError("");
+    setAuthBusy(true);
     try {
       const response = mode === "register"
         ? await api.register({
           displayName: form.get("displayName"),
           email: form.get("email"),
           password: form.get("password"),
-          phone: form.get("phone"),
         })
         : await api.login(form.get("email"), form.get("password"));
       const accessToken = response?.token ?? response?.accessToken;
@@ -290,6 +294,8 @@ function App() {
       setNotice(`Signed in as ${roleLabels[roleOf(account)] ?? roleOf(account)}.`);
     } catch (error) {
       setLoginError(error.message);
+    } finally {
+      setAuthBusy(false);
     }
   }
 
@@ -385,7 +391,7 @@ function App() {
       </footer>
 
       {notice && <div className="toast" role="status"><Check size={16} />{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15} /></button></div>}
-      {loginOpen && <AuthModal onClose={() => setLoginOpen(false)} onSubmit={submitAuth} error={loginError} />}
+      {loginOpen && <AuthModal onClose={() => setLoginOpen(false)} onSubmit={submitAuth} error={loginError} busy={authBusy} onModeChange={() => setLoginError("")} />}
     </div>
   );
 }
@@ -541,27 +547,63 @@ function StationCard({ station, onBook, bookingBusy, user }) {
   );
 }
 
-function AuthModal({ onClose, onSubmit, error }) {
+function AuthModal({ onClose, onSubmit, error, busy, onModeChange }) {
   const [register, setRegister] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const changeMode = () => {
+    setRegister((current) => !current);
+    setShowPassword(false);
+    onModeChange();
+  };
+
+  useEffect(() => {
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape" && !busy) onClose();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [busy, onClose]);
+
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-        <button className="modal-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
-        <span className="modal-brand"><Fuel size={20} /></span>
-        <div className="eyebrow dark"><span className="eyebrow-line" /> CALL FUEL ACCOUNT</div>
-        <h2 id="auth-title">{register ? "Join the network." : "Welcome back."}</h2>
-        <p>{register ? "Create a consumer account to manage your vehicles and requests." : "Sign in to manage your energy journey."}</p>
-        <form onSubmit={onSubmit}>
-          <input type="hidden" name="mode" value={register ? "register" : "login"} />
-          {register && <label>Full name<input name="displayName" autoComplete="name" required placeholder="Your name" /></label>}
-          <label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@example.com" /></label>
-          {register && <label>Phone number<input name="phone" type="tel" autoComplete="tel" placeholder="+91" /></label>}
-          <label>Password<input name="password" type="password" autoComplete={register ? "new-password" : "current-password"} required minLength={register ? 8 : undefined} placeholder={register ? "At least 8 characters" : "Your password"} /></label>
-          {error && <div className="form-error" role="alert">{error}</div>}
-          <button className="auth-submit" type="submit">{register ? "Create account" : "Sign in"}<ArrowUpRight size={16} /></button>
-        </form>
-        <div className="auth-switch">{register ? "Already registered?" : "New to Call Fuel?"}<button onClick={() => setRegister(!register)}>{register ? "Sign in" : "Create account"}</button></div>
-        <small className="auth-security"><ShieldCheck size={13} /> Secure access · Role permissions enforced by API</small>
+    <div className="modal-backdrop" onMouseDown={(event) => { if (!busy && event.target === event.currentTarget) onClose(); }}>
+      <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
+        <aside className="auth-story" aria-hidden="true">
+          <span className="auth-story-brand"><span className="auth-story-mark"><Fuel size={18} /></span> call<span>fuel</span></span>
+          <div className="auth-story-copy">
+            <span className="auth-story-kicker"><i /> BUILT FOR THE WAY YOU MOVE</span>
+            <h2>Every stop,<br />{" "}a smarter <em>journey.</em></h2>
+            <p>Find trusted fuel, charging and battery-swap services in one place.</p>
+          </div>
+          <div className="auth-route-card">
+            <div className="auth-route-map"><span className="auth-route-line" /><i className="route-pin route-pin-start" /><i className="route-pin route-pin-end"><Zap size={11} /></i><span className="route-map-label">YOUR NEXT STOP</span></div>
+            <div className="auth-route-details"><span className="route-status"><i /> NETWORK READY</span><b>Keep moving, with confidence.</b></div>
+          </div>
+          <div className="auth-story-foot"><ShieldCheck size={14} /> A secure account, wherever you go</div>
+        </aside>
+        <div className="auth-panel">
+          <button className="modal-close" onClick={onClose} aria-label="Close sign in" disabled={busy}><X size={18} /></button>
+          <div className="auth-panel-top">
+            <div className="eyebrow dark"><span className="eyebrow-line" /> CALL FUEL ACCOUNT</div>
+            <span className="auth-panel-step">{register ? "01 / 01" : "WELCOME BACK"}</span>
+          </div>
+          <h1 id="auth-title">{register ? "Join the journey." : "Good to see you."}</h1>
+          <p id="auth-description">{register ? "Create your free account to manage vehicles and service requests." : "Sign in to pick up right where your journey takes you."}</p>
+          <form onSubmit={onSubmit} aria-busy={busy}>
+            <input type="hidden" name="mode" value={register ? "register" : "login"} />
+            {register && <label>Full name<input name="displayName" autoComplete="name" required maxLength={120} placeholder="Your name" /></label>}
+            <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" /></label>
+            <label>Password
+              <span className="auth-password-field">
+                <input name="password" type={showPassword ? "text" : "password"} autoComplete={register ? "new-password" : "current-password"} required minLength={register ? 8 : undefined} maxLength={72} placeholder={register ? "At least 8 characters" : "Enter your password"} />
+                <button type="button" className="password-visibility" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+              </span>
+            </label>
+            {error && <div className="form-error" role="alert">{error}</div>}
+            <button className="auth-submit" type="submit" disabled={busy}>{busy ? <><span className="auth-spinner" />{register ? "Creating account…" : "Signing in…"}</> : <>{register ? "Create your account" : "Sign in to Call Fuel"}<ArrowUpRight size={17} /></>}</button>
+          </form>
+          <div className="auth-switch">{register ? "Already have an account?" : "New to Call Fuel?"}<button onClick={changeMode} disabled={busy}>{register ? "Sign in" : "Create account"}</button></div>
+          <small className="auth-security"><ShieldCheck size={14} /> Your account is protected with secure sign-in</small>
+        </div>
       </section>
     </div>
   );
