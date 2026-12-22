@@ -25,10 +25,17 @@ export async function apiRequest(apiBase, path, { token, fetchImpl = globalThis.
   }
 
   const contentType = response.headers.get("content-type") || "";
-  const body = contentType.includes("application/json") ? await response.json() : null;
+  const isJson = contentType.includes("application/json");
+  const body = isJson ? await response.json() : null;
   if (!response.ok) {
     const message = body?.message || body?.detail || body?.error;
     throw new ApiError(message || `Request failed (${response.status}).`, response.status);
+  }
+  if (response.status !== 204 && !isJson) {
+    throw new ApiError(
+      "The API returned a non-JSON response. Check the deployed app's API URL and proxy configuration.",
+      response.status,
+    );
   }
   return body;
 }

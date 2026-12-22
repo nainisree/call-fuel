@@ -56,6 +56,24 @@ describe("shared API client", () => {
     expect(fetchImpl.mock.calls[1][1].signal).toBe(registerSignal);
   });
 
+  it("reports a successful HTML fallback as an API configuration error", async () => {
+    const json = vi.fn();
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: { get: () => "text/html" },
+      json,
+    });
+    const api = createApi("/api", fetchImpl);
+
+    await expect(api.login("person@example.com", "password")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 200,
+      message: expect.stringContaining("API URL and proxy configuration"),
+    });
+    expect(json).not.toHaveBeenCalled();
+  });
+
   it("surfaces API errors with the HTTP status", async () => {
     const api = createApi("/api", vi.fn().mockResolvedValue(jsonResponse({ message: "Access denied" }, 403)));
 
