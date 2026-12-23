@@ -120,18 +120,18 @@ For a real deployment, use HTTPS at the ingress, a managed PostgreSQL instance o
 
 ## Deploy on Render
 
-A Render Blueprint is included in [`render.yaml`](render.yaml) to provision:
+A Render Blueprint is included in [`render.yaml`](render.yaml) matching the `Call fuel` / `Production` (`singapore`) setup:
 
 - `call-fuel-db`: PostgreSQL 17 database (`free` plan expires after 30 days on Render; upgrade for persistent data).
 - `call-fuel-api`: Spring Boot Docker web service built from `backend/Dockerfile`, wired to `call-fuel-db` via `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD`, with auto-generated `JWT_SECRET` and health check at `/actuator/health`.
-- `call-fuel`: Static React site built with `VITE_API_BASE_URL=/api` and a `/api/*` rewrite rule placed above the `/* -> /index.html` SPA catch-all so API requests proxy to the backend instead of returning HTML.
+- `call-fuel`: Node web service running [`server.mjs`](server.mjs) (serves `dist/` with security headers and proxies `/api/*` and `/actuator/health` to `API_PROXY_TARGET`). `render.yaml` wires `API_PROXY_TARGET` from `call-fuel-api`'s public `RENDER_EXTERNAL_URL` because Render free web services do not accept inbound private-network traffic.
 
-Apply the Blueprint in Render (**New → Blueprint**), select this repository, and confirm the rewrite destination host matches your deployed `call-fuel-api` URL (and `CORS_ALLOWED_ORIGINS` matches your frontend URL). Verify both endpoints return JSON:
+Apply the Blueprint in Render (**New → Blueprint**), select this repository, and let it create/sync all three resources. Verify both endpoints return JSON:
 
 - `https://<your-api-service>.onrender.com/actuator/health`
-- `https://<your-web-service>.onrender.com/api/public/providers`
+- `https://call-fuel.onrender.com/api/public/providers`
 
-If you configure the services manually instead of using the Blueprint, either add the `/api/*` rewrite rule above `/* -> /index.html` on the static site or set `VITE_API_BASE_URL=https://<your-api-service>.onrender.com/api` and rebuild.
+If you manage the services manually instead of using the Blueprint, set the `call-fuel` **Start Command** to `node server.mjs` and set `API_PROXY_TARGET=https://<your-api-service>.onrender.com` (or set `VITE_API_BASE_URL=https://<your-api-service>.onrender.com/api` and rebuild). Note that `SPRING_PROFILES_ACTIVE=prod` starts with an empty database (no mock providers/stations are seeded).
 
 ## Use Antigravity in Codespaces
 

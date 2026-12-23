@@ -1,61 +1,74 @@
-databases:
-  - name: call-fuel-db
-    databaseName: callfuel
-    user: callfuel
-    plan: free
-    postgresMajorVersion: "17"
+version: "1"
 
-services:
-  - type: web
-    name: call-fuel-api
-    runtime: docker
-    dockerContext: ./backend
-    dockerfilePath: ./backend/Dockerfile
-    plan: free
-    healthCheckPath: /actuator/health
-    envVars:
-      - key: SPRING_PROFILES_ACTIVE
-        value: prod
-      - key: DATABASE_HOST
-        fromDatabase:
-          name: call-fuel-db
-          property: host
-      - key: DATABASE_PORT
-        fromDatabase:
-          name: call-fuel-db
-          property: port
-      - key: DATABASE_NAME
-        fromDatabase:
-          name: call-fuel-db
-          property: database
-      - key: DATABASE_USERNAME
-        fromDatabase:
-          name: call-fuel-db
-          property: user
-      - key: DATABASE_PASSWORD
-        fromDatabase:
-          name: call-fuel-db
-          property: password
-      - key: JWT_SECRET
-        generateValue: true
-      - key: CORS_ALLOWED_ORIGINS
-        value: https://call-fuel.onrender.com
+projects:
+  - name: Call fuel
+    environments:
+      - name: Production
+        databases:
+          - name: call-fuel-db
+            databaseName: callfuel
+            user: callfuel
+            plan: free
+            region: singapore
+            postgresMajorVersion: "17"
 
-  - type: web
-    name: call-fuel
-    runtime: static
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_API_BASE_URL
-        value: /api
-    # Keep the /api/* rewrite above the SPA catch-all so API calls proxy to the backend
-    # instead of returning index.html. If call-fuel-api gets a different Render subdomain,
-    # update the destination host below (and CORS_ALLOWED_ORIGINS above if the frontend URL differs).
-    routes:
-      - type: rewrite
-        source: /api/*
-        destination: https://call-fuel-api.onrender.com/api/*
-      - type: rewrite
-        source: /*
-        destination: /index.html
+        services:
+          - type: web
+            name: call-fuel-api
+            runtime: docker
+            repo: https://github.com/nainisree/call-fuel
+            dockerContext: ./backend
+            dockerfilePath: ./backend/Dockerfile
+            plan: free
+            region: singapore
+            healthCheckPath: /actuator/health
+            autoDeployTrigger: commit
+            envVars:
+              - key: SPRING_PROFILES_ACTIVE
+                value: prod
+              - key: DATABASE_HOST
+                fromDatabase:
+                  name: call-fuel-db
+                  property: host
+              - key: DATABASE_PORT
+                fromDatabase:
+                  name: call-fuel-db
+                  property: port
+              - key: DATABASE_NAME
+                fromDatabase:
+                  name: call-fuel-db
+                  property: database
+              - key: DATABASE_USERNAME
+                fromDatabase:
+                  name: call-fuel-db
+                  property: user
+              - key: DATABASE_PASSWORD
+                fromDatabase:
+                  name: call-fuel-db
+                  property: password
+              - key: JWT_SECRET
+                generateValue: true
+              - key: CORS_ALLOWED_ORIGINS
+                value: https://call-fuel.onrender.com
+
+          - type: web
+            name: call-fuel
+            runtime: node
+            repo: https://github.com/nainisree/call-fuel
+            plan: free
+            region: singapore
+            buildCommand: npm ci && npm run build
+            startCommand: node server.mjs
+            autoDeployTrigger: commit
+            envVars:
+              - key: NODE_ENV
+                value: production
+              - key: VITE_API_BASE_URL
+                value: /api
+              # Render free web services cannot receive inbound private-network traffic,
+              # so proxy /api/* to call-fuel-api's public URL instead of hostport.
+              - key: API_PROXY_TARGET
+                fromService:
+                  type: web
+                  name: call-fuel-api
+                  envVarKey: RENDER_EXTERNAL_URL
