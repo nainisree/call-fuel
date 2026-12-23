@@ -61,6 +61,8 @@ Copy `.env.example` to `.env`, then fill in the required database and JWT secret
 | --- | --- |
 | `VITE_API_BASE_URL` | Browser API base URL; use `/api` only when the web host proxies that path to the backend, otherwise set the backend's full URL |
 | `API_PROXY_TARGET` | Backend target used by the local Vite development server |
+| `DATABASE_URL` | Full PostgreSQL JDBC URL (`jdbc:postgresql://host:port/db`); optional when setting `DATABASE_HOST`, `DATABASE_PORT`, and `DATABASE_NAME` |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME` | PostgreSQL host, port, and database name used to construct the JDBC URL when `DATABASE_URL` is unset (defaults: `localhost`, `5432`, `callfuel`) |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | Local PostgreSQL credentials; password is required |
 | `JWT_SECRET` | JWT signing secret (minimum 32 bytes); use a secret manager and a strong unique secret outside development |
 | `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` | Java regex matching only trusted reverse-proxy source addresses; keep the Compose default unless the ingress network differs |
@@ -115,6 +117,21 @@ Authentication and registration are rate-limited at 10 login attempts per minute
 Each provider adapter defaults to mock mode until an official API or documented partner integration and credentials are available. No undocumented company endpoint or production credential is assumed. The payment flow is mock/sandbox only and does not charge funds.
 
 For a real deployment, use HTTPS at the ingress, a managed PostgreSQL instance on a private network, a secret manager, backups and migrations, monitoring/alerts, distributed rate limiting, and separate staging/production configuration. Set the API's production profile and explicitly configure each partner adapter and payment provider. Configure and verify the Expo push project and FCM/APNs credentials. Review the applicable fuel-supply, transport, consumer-protection, privacy, and payments requirements before accepting real orders anywhere in India.
+
+## Deploy on Render
+
+A Render Blueprint is included in [`render.yaml`](render.yaml) to provision:
+
+- `call-fuel-db`: PostgreSQL 17 database (`free` plan expires after 30 days on Render; upgrade for persistent data).
+- `call-fuel-api`: Spring Boot Docker web service built from `backend/Dockerfile`, wired to `call-fuel-db` via `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD`, with auto-generated `JWT_SECRET` and health check at `/actuator/health`.
+- `call-fuel`: Static React site built with `VITE_API_BASE_URL=/api` and a `/api/*` rewrite rule placed above the `/* -> /index.html` SPA catch-all so API requests proxy to the backend instead of returning HTML.
+
+Apply the Blueprint in Render (**New → Blueprint**), select this repository, and confirm the rewrite destination host matches your deployed `call-fuel-api` URL (and `CORS_ALLOWED_ORIGINS` matches your frontend URL). Verify both endpoints return JSON:
+
+- `https://<your-api-service>.onrender.com/actuator/health`
+- `https://<your-web-service>.onrender.com/api/public/providers`
+
+If you configure the services manually instead of using the Blueprint, either add the `/api/*` rewrite rule above `/* -> /index.html` on the static site or set `VITE_API_BASE_URL=https://<your-api-service>.onrender.com/api` and rebuild.
 
 ## Use Antigravity in Codespaces
 

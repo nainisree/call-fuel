@@ -3,6 +3,6 @@ app:
     secret: ${JWT_SECRET}
 spring:
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/callfuel}
+    url: ${DATABASE_URL:jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:callfuel}}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}

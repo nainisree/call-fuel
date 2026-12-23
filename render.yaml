@@ -1,0 +1,61 @@
+databases:
+  - name: call-fuel-db
+    databaseName: callfuel
+    user: callfuel
+    plan: free
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: call-fuel-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DATABASE_HOST
+        fromDatabase:
+          name: call-fuel-db
+          property: host
+      - key: DATABASE_PORT
+        fromDatabase:
+          name: call-fuel-db
+          property: port
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: call-fuel-db
+          property: database
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: call-fuel-db
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: call-fuel-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://call-fuel.onrender.com
+
+  - type: web
+    name: call-fuel
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: /api
+    # Keep the /api/* rewrite above the SPA catch-all so API calls proxy to the backend
+    # instead of returning index.html. If call-fuel-api gets a different Render subdomain,
+    # update the destination host below (and CORS_ALLOWED_ORIGINS above if the frontend URL differs).
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://call-fuel-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
